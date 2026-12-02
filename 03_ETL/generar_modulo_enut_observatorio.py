@@ -105,6 +105,7 @@ h3{font-size:1rem;margin-bottom:8px}
 .nav{display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:.82rem;letter-spacing:.09em;text-transform:uppercase;font-weight:700}
 .mark{width:29px;height:29px;border:2px solid #d8b273;display:inline-grid;place-items:center;border-radius:8px;color:#d8b273;margin-right:9px}
 .tag{border:1px solid #42546c;padding:6px 12px;border-radius:99px;color:#dbe6f4}
+.navlinks{display:flex;gap:14px;align-items:center}.back{color:#e7c68d;text-decoration:none;letter-spacing:0;text-transform:none;font-weight:600}
 .hero{padding:55px 0 62px;display:grid;grid-template-columns:1fr .44fr;gap:32px;align-items:center}
 .hero p{color:#ccd7e5;max-width:650px}
 .eyebrow{font-size:.76rem;text-transform:uppercase;letter-spacing:.18em;color:#d3b87a;font-weight:800;margin:0 0 14px}
@@ -161,7 +162,7 @@ footer{color:#627185;font-size:.79rem;padding:20px 0 40px}
 <body>
 <div class="top">
  <div class="wrap">
-  <div class="nav"><span><span class="mark">PP</span> Observatorio de autonomía y cuidados</span><span class="tag">Módulo ENUT · 2024</span></div>
+  <div class="nav"><span><span class="mark">PP</span> Observatorio de autonomía y cuidados</span><span class="navlinks"><a class="back" href="index.html">← Volver al Observatorio</a><span class="tag">Módulo ENUT · 2024</span></span></div>
   <div class="hero">
    <div><div class="eyebrow">Datos → Evidencia → Decisión → Programa</div>
    <h1>El <span class="highlight">tiempo de cuidar</span> también es una dimensión económica y social.</h1>
@@ -233,7 +234,7 @@ const groups=["mujeres","hombres","total"];
 const colors={"mujeres":"#c1793b","hombres":"#3777b7","total":"#64748b"};
 const indicator=document.getElementById("indicator"), metric=document.getElementById("metricType");
 const fmt=function(n,d){return new Intl.NumberFormat("es-MX",{minimumFractionDigits:d,maximumFractionDigits:d}).format(n);};
-const unit=function(){return metric.value==="participacion_porcentaje"?"%":" h";};
+const unit=function(){return metric.value==="participacion_porcentaje"?"%":" h/semana";};
 const keyrow=function(group,v,m){return data.rows.find(function(x){return x.grupo===group&&x.variable===v&&x.medida===m;});};
 const escapeHtml=function(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});};
 document.getElementById("validBadge").textContent=data.validacion.validado?"R + Python · 24/24":"Verificación local pendiente";
@@ -247,7 +248,7 @@ function render(){
  document.getElementById("summary").innerHTML=
  '<div class="box"><div class="label">Mujeres</div><div class="value women">'+fmt(a.estimacion,2)+unit()+'</div><div class="label">IC95%: '+fmt(a.lim_inf_95,2)+' a '+fmt(a.lim_sup_95,2)+unit()+'</div></div>'+
  '<div class="box"><div class="label">Hombres</div><div class="value men">'+fmt(b.estimacion,2)+unit()+'</div><div class="label">IC95%: '+fmt(b.lim_inf_95,2)+' a '+fmt(b.lim_sup_95,2)+unit()+'</div></div>'+
- '<div class="box"><div class="label">Diferencia puntual (mujeres − hombres)</div><div class="value">'+(diff>=0?"+":"")+fmt(diff,2)+(isPct?" pp":" h")+'</div><div class="label">No representa prueba de significancia</div></div>';
+ '<div class="box"><div class="label">Diferencia puntual (mujeres − hombres)</div><div class="value">'+(diff>=0?"+":"")+fmt(diff,2)+(isPct?" pp":" h/semana")+'</div><div class="label">No representa prueba de significancia</div></div>';
  const max=Math.max(isPct?5:15,Math.ceil(Math.max(...rows.map(function(r){return r.lim_sup_95;}))*1.3));
  document.getElementById("chart").innerHTML=rows.map(function(r){
   const color=colors[r.grupo];

@@ -3,8 +3,8 @@
 No altera HTML de ENASIC ni ENUT y solo incorpora agregados del JSON ENIGH.
 ENIGH sigue sin ponderar: nunca denominar sus medias/medianas estimaciones nacionales.
 Uso en Windows CMD:
-  .venv\Scripts\python.exe 03_ETL/integrar_observatorio_pp_2026_2.py
-  .venv\Scripts\python.exe 03_ETL/integrar_observatorio_pp_2026_2.py --overwrite
+  .venv\\Scripts\\python.exe 03_ETL/integrar_observatorio_pp_2026_2.py
+  .venv\\Scripts\\python.exe 03_ETL/integrar_observatorio_pp_2026_2.py --overwrite
 """
 from __future__ import annotations
 
@@ -65,7 +65,10 @@ select{background:white;border:1px solid #c9d5e4;border-radius:8px;padding:11px;
 table{width:100%;border-collapse:collapse}th,td{padding:12px;border-bottom:1px solid var(--line);text-align:left}
 th{background:#f4f7fb;color:var(--muted)}td.num{text-align:right;font-variant-numeric:tabular-nums}
 footer{padding:32px 0 40px;color:#63748a;font-size:.82rem}
-@media(max-width:750px){.cards,.row,.gridstats{grid-template-columns:1fr}.controls{grid-template-columns:1fr}}
+code{overflow-wrap:anywhere}
+.pending{display:inline-block;background:#fff1dc;color:#7a4f12;border:1px solid #e3b26b;border-radius:30px;padding:3px 10px;font-size:.78rem;font-weight:700}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:12px}.levels div{border-left:3px solid var(--line);padding-left:12px}
+@media(max-width:750px){.levels,.cards,.row,.gridstats{grid-template-columns:1fr}.controls{grid-template-columns:1fr}}
 """
 
 def safe_json(payload: object) -> str:
@@ -133,6 +136,7 @@ def enigh_page(payload: dict) -> str:
 </div>
 <section class="panel"><h2>Comparar indicadores económicos</h2>
 <p class="lead">Las diferencias observadas son descriptivas de la muestra y no establecen causalidad. Los montos conservan el periodo del concentrado original, que debemos confirmar con INEGI antes de etiquetarlo.</p>
+<p><span class="pending">Periodo de los montos: pendiente de confirmar</span></p>
 <div class="warning"><strong>Interpretación obligatoria:</strong> las dificultades para recordar/concentrarse, hablar o realizar actividades cotidianas NO identifican discapacidad intelectual o síndrome de Down. El rubro «cuidados personales» es gasto monetario en cuidado personal, NO cuidado no remunerado.</div>
 <div class="controls">
 <label>Variable económica<select id="variable">
@@ -178,7 +182,7 @@ function render(){
  '" style="width:'+Math.max(0,Math.min(100,x.value/max*100))+'%"></div></div><div class="note">'+x.n.toLocaleString("es-MX")+
  ' hogares en la muestra</div></div>').join("");
  document.getElementById("explain").textContent="Medida seleccionada: "+data.metrics[m.value]+
- ". No se utilizó el factor de expansión. Las categorías por tipo de dificultad se superponen. Los montos NO están etiquetados como mensuales o trimestrales.";
+ ". No se utilizó el factor de expansión. Las categorías por tipo de dificultad se superponen. Periodo de los montos PENDIENTE de confirmar con el descriptor oficial de concentradohogar (INEGI): no se etiquetan como mensuales ni trimestrales.";
 }
 v.addEventListener("change",render);m.addEventListener("change",render);render();
 })();
@@ -217,6 +221,12 @@ def portal_page() -> str:
 </div></header>
 <main class="wrap">
 <section><div class="cards">{cards}</div></section>
+<section class="panel"><h2>Niveles de evidencia</h2>
+<p class="lead">Cada módulo indica en su etiqueta qué tan lejos llega su respaldo estadístico. Los niveles no son intercambiables y no se comparan cifras entre módulos.</p>
+<div class="levels"><div><h3>Ponderado, con validación numérica</h3><p class="lead">Usa factores de expansión y diseño muestral; estimaciones y errores reproducidos entre R y Python. Admite lectura poblacional dentro de su universo.</p></div>
+<div><h3>Exploratorio · validación numérica parcial</h3><p class="lead">Indicadores muestrales sin ponderar; los estimadores ponderados se comprobaron numéricamente pero aún no se publican.</p></div>
+<div><h3>Exploratorio</h3><p class="lead">Comparaciones descriptivas de la muestra, sin factor ni diseño. No describen a la población.</p></div></div>
+</section>
 <section class="panel"><h2>Cómo se conectan las dimensiones</h2>
 <div class="row"><div><h3>Preguntas que estamos investigando</h3><p>¿Qué necesidades y consecuencias enfrentan las personas cuidadoras? ¿Cómo se reflejan algunas dificultades funcionales en condiciones económicas? ¿Cómo se distribuye el tiempo dedicado al cuidado?</p></div>
 <div><h3>Del análisis a la intervención</h3><p>La evidencia cuantitativa ayuda a orientar preguntas. Para diseñar un programa social necesitamos además validar necesidades con la organización aliada y acordar territorio, consentimiento y protección de datos.</p></div></div>
