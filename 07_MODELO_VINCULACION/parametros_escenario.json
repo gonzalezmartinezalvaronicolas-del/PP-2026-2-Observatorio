@@ -1,0 +1,56 @@
+{
+  "advertencia": "Parámetros para generar casos SINTÉTICOS de prueba. No describen a la población ni a la organización aliada.",
+  "calibrados_con_agregados": {
+    "p_carga_alta": {
+      "valor": 0.2972,
+      "fuente": "ENASIC 2022, hallazgos_preliminares_cuidados.csv, horas_40_o_mas (189/636)",
+      "nivel_evidencia": "PRELIMINAR_NO_POBLACIONAL",
+      "uso": "Probabilidad de que una solicitud reporte carga de cuidado alta."
+    },
+    "p_afectacion_laboral": {
+      "valor": 0.3019,
+      "fuente": "ENASIC 2022, afectacion_laboral_alguna_dos_opciones (192/636)",
+      "nivel_evidencia": "PRELIMINAR_NO_POBLACIONAL",
+      "uso": "Probabilidad de que la persona cuidadora solo pueda recibir apoyo fuera del horario laboral (tarde/noche/fin de semana). Mapeo = SUPUESTO."
+    },
+    "p_sin_red_apoyo": {
+      "valor": 0.9701,
+      "fuente": "ENASIC 2022, sin_apoyo_economico_o_especie_familiar (617/636)",
+      "nivel_evidencia": "PRELIMINAR_NO_POBLACIONAL",
+      "uso": "Proxy de ausencia de red de apoyo familiar. Discrimina poco porque casi todo el grupo observado la reporta."
+    },
+    "horas_cuidado_semana_referencia": {
+      "valor": 19.39,
+      "fuente": "ENUT 2024, cuid_esp_int_hog_con_cp, total, media condicional (R survey, preliminar)",
+      "nivel_evidencia": "ESTIMACION_PONDERADA_PRELIMINAR",
+      "uso": "Escala de horas de apoyo solicitadas: entre 15% y 50% de esta referencia (fracción = SUPUESTO)."
+    }
+  },
+  "supuestos": {
+    "mezcla_tipos_apoyo": {
+      "orientacion_vinculacion": 0.4,
+      "respiro_relevo": 0.3,
+      "organizacion_apoyos": 0.15,
+      "capacitacion": 0.15
+    },
+    "fraccion_horas_solicitadas": [
+      0.15,
+      0.5
+    ],
+    "p_solo_gratuito": 0.45,
+    "topes_costo_mensual_pesos": [
+      300,
+      600,
+      1000,
+      1500
+    ],
+    "p_requiere_accesibilidad": 0.35,
+    "p_requiere_experiencia_di": 0.85,
+    "p_incompleta": 0.08,
+    "p_sin_consentimiento": 0.02,
+    "p_oferta_vencida": 0.1,
+    "p_oferta_sin_verificacion_vigente": 0.08,
+    "nota": "Valores de trabajo para estresar el modelo; reemplazar con el diagnóstico de la organización cuando exista."
+  },
+  "enigh_2024": "No usado numéricamente: periodo de los montos PENDIENTE de confirmar."
+}
