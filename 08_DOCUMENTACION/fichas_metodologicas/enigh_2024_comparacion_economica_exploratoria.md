@@ -21,7 +21,7 @@ Las medianas de ingreso difieren en aproximadamente -8.1% y las de gasto de salu
 ## Controles y límites de interpretación
 
 - No se han aplicado factores de expansión, varianzas del diseño ni intervalos.
-- Los montos conservan las unidades originales de las variables del concentrado ENIGH; antes de publicar, corroborar periodos y definiciones en los diccionarios oficiales.
+- Los montos del concentrado ENIGH son **trimestrales por hogar** (INEGI, *Descripción de la base de datos ENIGH 2024 NS*, p. 12; confirmado el 5 dic 2026). Estimación ponderada con diseño y controles contra cifras publicadas: ver `cierre_metodologico_enut_enigh_enasic.md`.
 - `disc_apren` trata dificultades para recordar o concentrarse; no equivale a discapacidad intelectual.
 - Los grupos no equiparan diagnóstico clínico ni situación de cuidado.
 - Las categorías con códigos 3 y 4 son dificultades funcionales significativas; la categoría restante incluye respuestas 1, 2 o `&`.
