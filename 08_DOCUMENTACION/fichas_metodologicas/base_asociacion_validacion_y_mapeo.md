@@ -2,7 +2,7 @@
 
 **Estado al 5 de diciembre de 2026:** `VALIDADA_ESTRUCTURALMENTE · ORIGEN_MIXTO_CONFIRMADO`.
 
-**Origen (confirmado por el equipo el 5 dic 2026):** fusión de registros de personas reales, con consentimiento, y datos completados a partir de sus relatos. Por eso se trata como **dato personal** (resguardo estricto, sin publicar) y sus cifras se presentan como **perfiles de trabajo**, no como medición de las familias. Falta precisar qué columnas vienen del registro y cuáles del relato.
+**Origen (confirmado por el equipo el 5 dic 2026):** fusión de registros de personas reales, con consentimiento, y datos completados a partir de sus relatos. Por eso se trata como **dato personal** (resguardo estricto, sin publicar) y sus cifras se presentan como **perfiles de trabajo**, no como medición de las familias. El origen no está desagregado por columna (el equipo no puede distinguirlo y considera la información mayormente verídica); es una limitación declarada.
 
 Base: 50 perfiles (persona con discapacidad intelectual + cuidador principal) de la Fundación Sembrando Esperanza, sede Casa Popular San Jerónimo Lídice, La Magdalena Contreras; 86 columnas; folios en lugar de nombres. Diccionario: `08_DOCUMENTACION/diccionarios/diccionario_base_asociacion.md`.
 
@@ -100,7 +100,7 @@ Con cupos al 50 %: cobertura válida 59.8 % (modelo) contra 56.7 % y 14.7 %; car
 
 ## 7. Pendientes
 
-1. Precisar qué columnas vienen del registro y cuáles se completaron con el relato; archivar el aviso de privacidad y los consentimientos.
+1. Archivar el aviso de privacidad y los consentimientos. Limitación declarada: no se sabe qué columnas vienen del registro y cuáles del relato.
 2. Confirmar con la asociación las 4 observaciones (O01–O04) y las descripciones del diccionario.
 3. Validar las reglas SUPUESTO de tipo de apoyo, franjas y tope de costo.
 4. Catálogo real de ofertas verificadas en Magdalena Contreras.
