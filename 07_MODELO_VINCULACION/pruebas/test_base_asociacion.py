@@ -34,6 +34,12 @@ class TestAdaptador(unittest.TestCase):
         d = vincular([s], ofertas_para_zonas(1, ["Zona A"]), FECHA_CORTE)
         self.assertEqual(d[0].estado, "NO_PROCESADA")
 
+    def test_origen_mixto_es_dato_personal(self):
+        s = a_solicitud(FILA, "mixto")
+        self.assertEqual(faltantes(s), [])
+        self.assertFalse(s.sintetico)
+        self.assertTrue(s.consentimiento)
+
     def test_origen_invalido(self):
         with self.assertRaises(ValueError):
             a_solicitud(FILA, "otro")

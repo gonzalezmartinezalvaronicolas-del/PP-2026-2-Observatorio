@@ -1,6 +1,8 @@
 # Base de perfiles de la asociación aliada — validación, mapeo a encuestas y uso en el modelo de vinculación
 
-**Estado al 4 de diciembre de 2026:** `VALIDADA_ESTRUCTURALMENTE · ORIGEN_PENDIENTE_DE_CONFIRMAR`.
+**Estado al 5 de diciembre de 2026:** `VALIDADA_ESTRUCTURALMENTE · ORIGEN_MIXTO_CONFIRMADO`.
+
+**Origen (confirmado por el equipo el 5 dic 2026):** fusión de registros de personas reales, con consentimiento, y datos completados a partir de sus relatos. Por eso se trata como **dato personal** (resguardo estricto, sin publicar) y sus cifras se presentan como **perfiles de trabajo**, no como medición de las familias. Falta precisar qué columnas vienen del registro y cuáles del relato.
 
 Base: 50 perfiles (persona con discapacidad intelectual + cuidador principal) de la Fundación Sembrando Esperanza, sede Casa Popular San Jerónimo Lídice, La Magdalena Contreras; 86 columnas; folios en lugar de nombres. Diccionario: `08_DOCUMENTACION/diccionarios/diccionario_base_asociacion.md`.
 
@@ -12,8 +14,8 @@ Base: 50 perfiles (persona con discapacidad intelectual + cuidador principal) de
 python 03_ETL/validar_base_asociacion.py                     # calidad, consistencia, origen, k-anonimato
 python 03_ETL/comparar_base_asociacion_encuestas.py          # requiere agregados ENUT/ENASIC/ENIGH en auditorias/
 python 07_MODELO_VINCULACION/base_asociacion.py              # origen pendiente → todo NO_PROCESADA
-python 07_MODELO_VINCULACION/base_asociacion.py --origen construido
-python -m unittest discover -s 07_MODELO_VINCULACION/pruebas -v   # 19 pruebas
+python 07_MODELO_VINCULACION/base_asociacion.py --origen mixto
+python -m unittest discover -s 07_MODELO_VINCULACION/pruebas -v   # 20 pruebas
 ```
 
 ## 2. Calidad y consistencia
@@ -25,16 +27,16 @@ python -m unittest discover -s 07_MODELO_VINCULACION/pruebas -v   # 19 pruebas
 | 16 reglas de consistencia cruzada (R01–R16) | **0 incidencias.** Incluye: ingreso del hogar = suma de sus cuatro componentes; gasto de traslado = costo por visita × visitas; grupo de edad coherente; remuneración e ingreso propio solo con actividad laboral externa; menores sin interés laboral evaluado; velocidad de traslado plausible; gastos ≤ ingreso. |
 | Observaciones para confirmar con la asociación | O01: 5 hogares de «Recursos escasos» declaran capacidad de ahorro. O02: 2 menores con pensión (¿orfandad?). O03: 13 personas sin apoyo público (¿no inscritas en la pensión para personas con discapacidad?). O04: 1 actividad laboral externa no remunerada. |
 
-## 3. Origen de los datos: ¿registros reales o perfiles construidos?
+## 3. Origen de los datos: mixto
 
-No se puede afirmar ninguna de las dos cosas sin confirmación del equipo o de la asociación. Los rasgos observados son típicos de **perfiles construidos a partir de relatos o reglas**:
+El equipo confirmó que la base fusiona registros reales con consentimiento y datos completados a partir de relatos. Los rasgos observados son coherentes con esa parte construida:
 
 - Cero incidencias en 16 reglas cruzadas (un registro levantado en campo casi siempre tiene alguna).
 - `carga_cuidados` es función exacta de `horas_cuidado_dia` (Baja 1–2 h, Moderada 4–6, Alta 7–10, Muy alta 11–15, sin traslapes) y `segmento_economico` es función exacta del ingreso.
 - Identidades aritméticas exactas (traslado mensual, ingreso del hogar) y todos los montos en múltiplos de 50.
 - Ocho columnas constantes; dos dicen literalmente «Vinculación reportada en el relato del usuario» y «En búsqueda según el relato».
 
-**Regla de comunicación:** hasta confirmar, presentar la base como «perfiles de trabajo elaborados con información de la asociación» y nunca como «datos de 50 familias». Si son reales, hace falta además documentar aviso de privacidad y consentimiento (LFPDPPP 2025) antes de usarlos en vinculación.
+**Regla de comunicación:** presentar la base como «50 perfiles de trabajo elaborados con registros y relatos de familias de la asociación, con su consentimiento», nunca como «datos de 50 familias» ni como medición representativa. Como incluye datos de personas reales, el aviso de privacidad y el consentimiento (LFPDPPP 2025) deben quedar documentados en el expediente del proyecto.
 
 ## 4. Riesgo de reidentificación
 
@@ -78,11 +80,11 @@ Lectura:
 | accesibilidad | comunicación Alto, lectura no desarrollada, silla de ruedas, acompañamiento en el traslado |
 | tipo de apoyo | **SUPUESTO** por reglas (carga alta sin descanso → respiro; adulto con interés laboral sin vinculación → orientación; sin plan de emergencias → organización de apoyos; resto → capacitación) |
 | franjas, tope de costo, horas solicitadas | **SUPUESTOS** (ver `MAPEO` en el código) |
-| consentimiento | depende de `--origen`; con origen `pendiente` todas las solicitudes quedan `NO_PROCESADA` |
+| consentimiento | depende de `--origen`; con `pendiente` todas quedan `NO_PROCESADA`; con `mixto` (el de esta base) se registra consentimiento y `sintetico=False` |
 
 No existe catálogo real de ofertas: se usan 30 catálogos sintéticos de 24 ofertas con cobertura reasignada a las cuatro zonas de la base.
 
-Resultados con `--origen construido` (perfiles tratados como casos de prueba; no es desempeño observado):
+Resultados con `--origen mixto` (perfiles de trabajo contra ofertas sintéticas; no es desempeño observado):
 
 | Métrica (media de 30 catálogos) | Modelo | Filtros + FIFO | Disponibilidad |
 |---|---|---|---|
@@ -98,7 +100,7 @@ Con cupos al 50 %: cobertura válida 59.8 % (modelo) contra 56.7 % y 14.7 %; car
 
 ## 7. Pendientes
 
-1. Confirmar el origen de la base y, si es real, el consentimiento y el aviso de privacidad.
+1. Precisar qué columnas vienen del registro y cuáles se completaron con el relato; archivar el aviso de privacidad y los consentimientos.
 2. Confirmar con la asociación las 4 observaciones (O01–O04) y las descripciones del diccionario.
 3. Validar las reglas SUPUESTO de tipo de apoyo, franjas y tope de costo.
 4. Catálogo real de ofertas verificadas en Magdalena Contreras.

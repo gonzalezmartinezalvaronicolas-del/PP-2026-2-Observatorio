@@ -2,7 +2,7 @@
 
 Función avanzada del PP 2026-2: filtra ofertas con restricciones duras, ordena las admisibles con un puntaje explicable y propone una asignación óptima con cupos para **revisión humana**. Ficha completa: `08_DOCUMENTACION/fichas_metodologicas/modelo_vinculacion_especificacion_y_validacion.md`.
 
-**Estado:** prueba técnica con casos **sintéticos** y con los 50 perfiles de la asociación (origen por confirmar; base local no versionada). No hay oferta real.
+**Estado:** prueba técnica con casos **sintéticos** y con los 50 perfiles de la asociación (origen mixto: registros con consentimiento + relatos; base local no versionada). No hay oferta real.
 
 | Archivo | Función |
 |---|---|
@@ -11,8 +11,8 @@ Función avanzada del PP 2026-2: filtra ofertas con restricciones duras, ordena 
 | `parametros_escenario.json` | Parámetros con fuente y nivel de evidencia (solo proporciones y medias agregadas). |
 | `evaluar.py` | Compara modelo y líneas base en 30 + 30 escenarios; escribe el informe en `08_DOCUMENTACION/auditorias/MODELO_VINCULACION/` (local). |
 | `pruebas/test_modelo.py` | 13 pruebas: casos del Segundo Avance, optimalidad contra enumeración, estabilidad, trazabilidad, minimización. |
-| `base_asociacion.py` | Adaptador de los 50 perfiles de la asociación (base local, no versionada) a solicitudes; corre el modelo contra catálogos sintéticos. `--origen pendiente` (defecto) no procesa nada. Ficha: `08_DOCUMENTACION/fichas_metodologicas/base_asociacion_validacion_y_mapeo.md`. |
-| `pruebas/test_base_asociacion.py` | 6 pruebas del adaptador con una fila inventada. |
+| `base_asociacion.py` | Adaptador de los 50 perfiles de la asociación (base local, no versionada) a solicitudes; corre el modelo contra catálogos sintéticos. `--origen pendiente` (defecto) no procesa nada; esta base se corre con `--origen mixto`. Ficha: `08_DOCUMENTACION/fichas_metodologicas/base_asociacion_validacion_y_mapeo.md`. |
+| `pruebas/test_base_asociacion.py` | 7 pruebas del adaptador con una fila inventada. |
 
 Solo biblioteca estándar (Python 3.10+). Desde la raíz del repositorio:
 

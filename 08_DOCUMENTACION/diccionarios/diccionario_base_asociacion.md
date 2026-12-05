@@ -2,7 +2,7 @@
 
 **Fuente:** base de 50 perfiles entregada por el equipo el 4 de diciembre de 2026 (Fundación Sembrando Esperanza, sede Casa Popular San Jerónimo Lídice, La Magdalena Contreras). 50 filas × 86 columnas, UTF-8 con BOM.
 
-**Origen de los datos: PENDIENTE DE CONFIRMAR.** No se sabe aún si son registros reales levantados con consentimiento o perfiles construidos a partir de relatos. Ver `fichas_metodologicas/base_asociacion_validacion_y_mapeo.md`.
+**Origen de los datos: MIXTO** (confirmado el 5 dic 2026): registros de personas reales, con consentimiento, completados con datos de sus relatos. Se trata como dato personal. Falta precisar qué columnas son de registro y cuáles de relato. Ver `fichas_metodologicas/base_asociacion_validacion_y_mapeo.md`.
 
 **Resguardo:** la base NO se versiona. Va en `10_ASOCIACION_RESTRINGIDO/base_asociacion_fse.csv` (excluido por `.gitignore`). Este diccionario no contiene valores individuales ni conteos.
 

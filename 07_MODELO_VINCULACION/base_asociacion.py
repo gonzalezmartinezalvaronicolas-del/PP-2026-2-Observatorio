@@ -18,12 +18,17 @@ ORIGEN de los datos (--origen):
   prueba (sintetico=True, consentimiento=True porque no son personas).
 - real_con_consentimiento: solo si existe aviso de privacidad y
   consentimiento documentado para vinculación (sintetico=False).
+- mixto: lo que confirmó el equipo el 5 dic 2026 para esta base. Perfiles
+  que combinan registros de personas reales (con consentimiento) con datos
+  completados a partir de sus relatos. Se tratan como DATOS PERSONALES
+  (sintetico=False, consentimiento=True), con el resguardo más estricto, y sus
+  resultados se reportan como perfiles de trabajo, no como medición.
 
 Tampoco existe un catálogo real de ofertas: se usan ofertas SINTÉTICAS del
 generador, con su cobertura reasignada a las zonas de procedencia de la base.
 
 Uso (desde la raíz del repositorio):
-    python 07_MODELO_VINCULACION/base_asociacion.py --origen construido
+    python 07_MODELO_VINCULACION/base_asociacion.py --origen mixto
 Salida local: 08_DOCUMENTACION/auditorias/MODELO_VINCULACION/base_asociacion_*.json
 """
 from __future__ import annotations
@@ -46,7 +51,7 @@ from modelo import Oferta, Solicitud, vincular  # noqa: E402
 
 BASE_DEFECTO = ROOT / "10_ASOCIACION_RESTRINGIDO" / "base_asociacion_fse.csv"
 SALIDA = ROOT / "08_DOCUMENTACION" / "auditorias" / "MODELO_VINCULACION"
-ORIGENES = ("pendiente", "construido", "real_con_consentimiento")
+ORIGENES = ("pendiente", "construido", "real_con_consentimiento", "mixto")
 
 CARGA = {"Muy alta": "alta", "Alta": "alta", "Moderada": "media", "Baja": "baja"}
 # SUPUESTO: tope mensual que la familia puede pagar por el apoyo, por segmento.
@@ -115,7 +120,7 @@ def a_solicitud(r: dict, origen: str) -> Solicitud:
         carga_cuidador=CARGA[r["carga_cuidados"]],
         sin_red_apoyo=r["cuidado_alternativo"] == "Ninguno" and r["apoyo_entre_familias"] == "Ninguno",
         consentimiento=None if origen == "pendiente" else True,
-        sintetico=origen != "real_con_consentimiento",
+        sintetico=origen == "construido",
     )
 
 
