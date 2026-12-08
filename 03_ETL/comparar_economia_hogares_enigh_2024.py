@@ -22,7 +22,7 @@ MONEY = {
     "gasto_monetario": "gasto_mon_num",
     "gasto_salud": "salud_num",
     "gasto_alimentacion": "alimentos_num",
-    "gasto_cuidados_personales": "cuidados_num",
+    "gasto_cuidados_casa": "cuidados_num",
 }
 
 def source_name(z):
@@ -100,7 +100,7 @@ def main():
             "El grupo sin dificultad grave puede contener respuesta & y dificultad leve.",
             "Ningún indicador identifica diagnósticos de discapacidad intelectual.",
             "Los montos permanecen en la unidad/periodo del concentrado original: validar en documentación INEGI antes de etiquetar o comparar con otras fuentes.",
-            "El rubro cuidados corresponde a gasto en cuidados personales, no cuidados no remunerados.",
+            "La columna cuidados de CONCENTRADOHOGAR es «Cuidados de la casa» (diccionario ENIGH 2024): gasto en cuidado de la vivienda, NO cuidado de personas.",
             "No es evidencia causal de efectos económicos de discapacidad o cuidados."
         ]
     }

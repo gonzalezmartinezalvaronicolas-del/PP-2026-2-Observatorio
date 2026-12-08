@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DIRECTORY = ROOT / "08_DOCUMENTACION/auditorias/ENIGH_2024"
 MONEY = {"ingreso_corriente": "ing_cor", "gasto_monetario": "gasto_mon",
          "gasto_salud": "salud", "gasto_alimentacion": "alimentos",
-         "gasto_rubro_cuidados": "cuidados"}
+         "gasto_cuidados_casa": "cuidados"}
 GROUPS = {"alguna_dificultad_grave": "grave_alguna",
           "dificultad_grave_recordar_concentrarse": "grave_apren",
           "dificultad_grave_hablar_comunicarse": "grave_habla",

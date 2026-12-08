@@ -25,7 +25,7 @@ Las medianas de ingreso difieren en aproximadamente -8.1% y las de gasto de salu
 - `disc_apren` trata dificultades para recordar o concentrarse; no equivale a discapacidad intelectual.
 - Los grupos no equiparan diagnóstico clínico ni situación de cuidado.
 - Las categorías con códigos 3 y 4 son dificultades funcionales significativas; la categoría restante incluye respuestas 1, 2 o `&`.
-- `cuidados` de ENIGH refiere gasto en cuidados personales, no horas de cuidado no remunerado.
+- `cuidados` de ENIGH es **«Cuidados de la casa»** según el diccionario de datos ENIGH 2024 (gasto en cuidado de la vivienda). **No** es gasto en cuidado de personas ni horas de cuidado. «Cuidados de la salud» es `salud` y «Cuidados personales» es `cuida_pers`. Corregido el 8 dic 2026; antes se rotulaba por error como «cuidados personales».
 - Investigar factores de confusión (tamaño del hogar, edad, composición demográfica) antes de inferencia.
 - No combinar registros individuales ENIGH y ENASIC.
 

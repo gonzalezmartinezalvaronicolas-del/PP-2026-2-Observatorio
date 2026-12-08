@@ -35,7 +35,7 @@ VARIABLES = {
     "gasto_monetario": "Gasto monetario",
     "gasto_salud": "Gasto en salud",
     "gasto_alimentacion": "Gasto en alimentación",
-    "gasto_cuidados_personales": "Gasto en cuidados personales (NO cuidado no remunerado)",
+    "gasto_cuidados_casa": "Gasto en cuidados de la casa (vivienda; NO cuidado de personas)",
 }
 METRICS = {"mediana_sin_ponderar": "Mediana", "media_sin_ponderar": "Media"}
 
@@ -137,14 +137,14 @@ def enigh_page(payload: dict) -> str:
 <section class="panel"><h2>Comparar indicadores económicos</h2>
 <p class="lead">Las diferencias observadas son descriptivas de la muestra y no establecen causalidad. Los montos conservan el periodo del concentrado original, que debemos confirmar con INEGI antes de etiquetarlo.</p>
 <p><span class="pending">Periodo de los montos: pendiente de confirmar</span></p>
-<div class="warning"><strong>Interpretación obligatoria:</strong> las dificultades para recordar/concentrarse, hablar o realizar actividades cotidianas NO identifican discapacidad intelectual o síndrome de Down. El rubro «cuidados personales» es gasto monetario en cuidado personal, NO cuidado no remunerado.</div>
+<div class="warning"><strong>Interpretación obligatoria:</strong> las dificultades para recordar/concentrarse, hablar o realizar actividades cotidianas NO identifican discapacidad intelectual o síndrome de Down. El rubro «cuidados de la casa» es gasto en cuidado de la vivienda (diccionario ENIGH 2024), NO cuidado de personas ni trabajo no remunerado.</div>
 <div class="controls">
 <label>Variable económica<select id="variable">
 <option value="ingreso_corriente">Ingreso corriente</option>
 <option value="gasto_monetario">Gasto monetario</option>
 <option value="gasto_salud">Gasto en salud</option>
 <option value="gasto_alimentacion">Gasto en alimentación</option>
-<option value="gasto_cuidados_personales">Gasto en cuidados personales</option>
+<option value="gasto_cuidados_casa">Gasto en cuidados de la casa</option>
 </select></label>
 <label>Medida descriptiva<select id="metric"><option value="mediana_sin_ponderar">Mediana muestral</option>
 <option value="media_sin_ponderar">Media muestral</option></select></label>
