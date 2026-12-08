@@ -16,6 +16,8 @@ start "" "06_OBSERVATORIO\enut_2024_cuidados.html"
 
 Si el HTML ya existe y fue generado por el mismo script, ejecutar con `--overwrite` para actualizarlo. El script se niega a reemplazar archivos HTML ajenos.
 
+Desde el 8 dic 2026 el módulo ENUT exige además `contrastes_sexo_enut_2024.csv` y `validacion_contrastes_sexo_python_R.json` (contraste M−H con diseño), y el módulo ENIGH (`integrar_observatorio_pp_2026_2.py`) usa las estimaciones ponderadas `economia_hogares_ponderada_enigh_2024.csv` con su validación R/Python, en pesos trimestrales.
+
 La vista es **independiente**, HTML offline, sin librerías externas, con 24 estimaciones agregadas, intervalos y comparaciones oficiales solo cuando son conceptualmente equivalentes. No se debe interpretar como integración completa de ENASIC/ENIGH ni como programa social final.
 
 ### Seguridad y evidencia

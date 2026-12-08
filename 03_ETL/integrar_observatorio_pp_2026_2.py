@@ -1,7 +1,9 @@
-"""Crea portada integrada y módulo exploratorio ENIGH del PP 2026-2.
+"""Crea portada integrada y módulo ENIGH (ponderado) del PP 2026-2.
 
-No altera HTML de ENASIC ni ENUT y solo incorpora agregados del JSON ENIGH.
-ENIGH sigue sin ponderar: nunca denominar sus medias/medianas estimaciones nacionales.
+No altera HTML de ENASIC ni ENUT. Solo incorpora agregados de
+estimar_economia_enigh_2024_R.R (diseño INEGI: upm, est_dis, factor), cuya
+validación R/Python y controles nacionales se exigen antes de generar.
+Montos: pesos TRIMESTRALES por hogar (INEGI, Descripción BD ENIGH 2024 NS, p. 12).
 Uso en Windows CMD:
   .venv\\Scripts\\python.exe 03_ETL/integrar_observatorio_pp_2026_2.py
   .venv\\Scripts\\python.exe 03_ETL/integrar_observatorio_pp_2026_2.py --overwrite
@@ -9,6 +11,7 @@ Uso en Windows CMD:
 from __future__ import annotations
 
 import argparse
+import csv
 import html
 import json
 import math
@@ -17,27 +20,31 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "06_OBSERVATORIO"
-SOURCE = ROOT / "08_DOCUMENTACION/auditorias/ENIGH_2024/comparacion_economica_exploratoria.json"
+AUDIT = ROOT / "08_DOCUMENTACION/auditorias/ENIGH_2024"
+SOURCE = AUDIT / "economia_hogares_ponderada_enigh_2024.csv"
+VALIDATION = AUDIT / "validacion_economia_python_R_enigh_2024.json"
 ENIGH = OUT / "enigh_2024_economia.html"
 PORTAL = OUT / "index.html"
 SIGNATURE = "<!-- PP2026_GENERADO_INTEGRACION -->"
 
 GROUPS = {
-    "total_hogares": "Todos los hogares",
-    "alguna_dificultad_grave_en_tres_actividades": "Con dificultad funcional grave en alguna de las tres actividades",
-    "sin_dificultad_grave_en_tres_actividades": "Hogares restantes",
-    "alguna_dificultad_recordar_concentrarse": "Dificultad grave para recordar o concentrarse",
-    "alguna_dificultad_hablar_comunicarse": "Dificultad grave para hablar o comunicarse",
-    "alguna_dificultad_actividades_cotidianas": "Dificultad grave para realizar actividades cotidianas",
+    "alguna_dificultad_grave": "Alguna dificultad funcional grave (cualquiera de las tres)",
+    "dificultad_grave_recordar_concentrarse": "Dificultad grave para recordar o concentrarse",
+    "dificultad_grave_hablar_comunicarse": "Dificultad grave para hablar o comunicarse",
+    "dificultad_grave_actividades_cotidianas": "Dificultad grave para realizar actividades cotidianas",
 }
 VARIABLES = {
     "ingreso_corriente": "Ingreso corriente",
-    "gasto_monetario": "Gasto monetario",
-    "gasto_salud": "Gasto en salud",
+    "ingreso_corriente_por_integrante": "Ingreso corriente por integrante",
+    "gasto_monetario": "Gasto corriente monetario",
+    "gasto_salud": "Gasto en cuidados de la salud",
     "gasto_alimentacion": "Gasto en alimentación",
-    "gasto_cuidados_casa": "Gasto en cuidados de la casa (vivienda; NO cuidado de personas)",
+    "gasto_cuidados_casa": "Gasto en cuidados de la casa (vivienda)",
 }
-METRICS = {"mediana_sin_ponderar": "Mediana", "media_sin_ponderar": "Media"}
+METRICS = {"media_trimestral": "Media", "mediana_trimestral": "Mediana",
+           "razon_trimestral": "Razón de totales"}
+CONTROLS = {"hogares": "Hogares", "ingreso_corriente": "Ingreso corriente promedio trimestral",
+            "gasto_monetario": "Gasto corriente monetario promedio trimestral"}
 
 CSS = r"""
 :root{--navy:#17283f;--ink:#203047;--muted:#5b6d83;--line:#dce4ee;--bg:#f4f6fa;--gold:#c99a53;--blue:#4478ab}
@@ -75,40 +82,46 @@ def safe_json(payload: object) -> str:
     s = json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     return s.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
 
+def _num(x: str) -> float | None:
+    return None if x in ("", "NA") else float(x)
+
 def source_data() -> dict:
-    if not SOURCE.exists():
-        raise SystemExit("No se encontro el JSON exploratorio de ENIGH: " + str(SOURCE))
-    raw = json.loads(SOURCE.read_text(encoding="utf-8"))
-    if raw.get("estado") != "COMPARACION_DESCRIPTIVA_SIN_PONDERAR":
-        raise ValueError("Estado inesperado de los resultados ENIGH")
-    if raw.get("hogares_muestra") != 91414 or raw.get("personas_muestra") != 308598:
-        raise ValueError("Totales ENIGH distintos del inventario auditado")
-    group_data = raw.get("grupos", {})
-    if set(group_data) != set(GROUPS):
-        raise ValueError("Faltan grupos o hay grupos inesperados")
-    clean = {}
-    for group in GROUPS:
-        item = group_data[group]
-        n = int(item["hogares_muestra"])
-        if n < 1 or n > 91414:
-            raise ValueError("Conteo de hogares incorrecto")
-        measures = item.get("variables", {})
-        if set(measures) != set(VARIABLES):
-            raise ValueError("Variables economicas inesperadas")
-        values = {}
-        for var in VARIABLES:
-            fields = measures[var]
-            values[var] = {}
-            for metric in METRICS:
-                v = float(fields[metric])
-                if not math.isfinite(v) or v < 0:
-                    raise ValueError(f"Valor economico invalido {group}/{var}/{metric}")
-                values[var][metric] = v
-        clean[group] = {"n": n, "variables": values}
-    if clean["alguna_dificultad_grave_en_tres_actividades"]["n"] + clean["sin_dificultad_grave_en_tres_actividades"]["n"] != 91414:
-        raise ValueError("Los dos grupos generales no completan la muestra")
-    return {"groups": clean, "labels": GROUPS, "variables": VARIABLES,
-            "metrics": METRICS, "total_hogares":91414,"total_personas":308598}
+    if not SOURCE.is_file():
+        raise SystemExit("Falta el CSV ponderado de ENIGH: " + str(SOURCE))
+    if not VALIDATION.is_file():
+        raise SystemExit("Falta la validacion R/Python de ENIGH: " + str(VALIDATION))
+    val = json.loads(VALIDATION.read_text(encoding="utf-8"))
+    if not str(val.get("estado", "")).startswith("COINCIDENCIA_NUMERICA_"):
+        raise ValueError("La validacion R/Python de ENIGH no acredita coincidencia")
+    with SOURCE.open(encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    if len(rows) != 135:
+        raise ValueError(f"Se esperaban 135 filas ponderadas; hay {len(rows)}")
+    controls, groups, contrasts = {}, {}, {}
+    for r in rows:
+        est, se = _num(r["estimacion"]), _num(r["error_estandar"])
+        if est is None or se is None or not math.isfinite(est) or se < 0:
+            raise ValueError("Estimacion o EE invalido")
+        item = {"est": est, "se": se, "lo": _num(r["lim_inf_95"]), "hi": _num(r["lim_sup_95"]),
+                "cv": _num(r["cv"]), "p_holm": _num(r["p_valor_holm"])}
+        if r["bloque"] == "control_nacional":
+            ref = _num(r["referencia_publicada"])
+            if ref is None or abs(est - ref) / ref > 0.005:
+                raise ValueError("Control nacional fuera de tolerancia: " + r["variable"])
+            controls[r["variable"]] = dict(item, ref=ref)
+        elif r["bloque"] == "grupo":
+            key = f'{r["grupo"]}|{r["variable"]}|{r["medida"]}|{int(float(r["valor_grupo"]))}'
+            groups[key] = item
+        elif r["bloque"] == "contraste":
+            contrasts[f'{r["grupo"]}|{r["variable"]}|{r["medida"]}'] = item
+    if set(controls) != set(CONTROLS):
+        raise ValueError("Faltan controles nacionales")
+    df = int(float(rows[0]["grados_libertad"]))
+    return {"controls": controls, "groups": groups, "contrasts": contrasts,
+            "labels": GROUPS, "variables": VARIABLES, "metrics": METRICS,
+            "control_labels": CONTROLS, "gl": df,
+            "validacion": val.get("estado"),
+            "fecha_generacion_utc": datetime.now(timezone.utc).isoformat()}
 
 def page(body: str, title: str, payload: dict | None = None) -> str:
     embedded = (f'<script type="application/json" id="evidence">{safe_json(payload)}</script>'
@@ -121,74 +134,86 @@ def page(body: str, title: str, payload: dict | None = None) -> str:
 </body></html>"""
 
 def enigh_page(payload: dict) -> str:
+    c = payload["controls"]
     body = r"""
 <header><div class="wrap"><nav><span>PP 2026-2 · Observatorio</span>
 <a href="index.html">← Volver al Observatorio</a></nav>
 <div class="kicker" style="margin-top:30px">ENIGH 2024 · Sostenibilidad económica</div>
 <h1>Condiciones económicas y dificultades funcionales</h1>
-<p class="intro">Comparaciones descriptivas de hogares de la ENIGH 2024 Nueva Serie. Los resultados son exploratorios; aún no incorporan el diseño probabilístico para estimar valores poblacionales.</p>
+<p class="intro">Estimaciones propias ponderadas con el diseño muestral de la ENIGH 2024 Nueva Serie (factor de expansión, estratos y UPM). Montos en <b>pesos trimestrales por hogar</b>.</p>
 </div></header>
 <main class="wrap">
 <div class="gridstats">
-<div class="stat"><div class="big">91,414</div><div class="label">Hogares observados en la muestra</div></div>
-<div class="stat"><div class="big">8,125</div><div class="label">Hogares con alguna dificultad funcional grave entre tres actividades</div></div>
-<div class="stat"><div class="big">Sin ponderar</div><div class="label">Estado estadístico: no representan estimaciones nacionales</div></div>
+<div class="stat"><div class="big">__HOG__ M</div><div class="label">Hogares estimados (INEGI publica 38.83 M)</div></div>
+<div class="stat"><div class="big">3/3</div><div class="label">Controles nacionales reproducidos: hogares, ingreso y gasto monetario</div></div>
+<div class="stat"><div class="big">R + Python</div><div class="label">Medias, diferencias y errores estándar cotejados en dos herramientas</div></div>
 </div>
-<section class="panel"><h2>Comparar indicadores económicos</h2>
-<p class="lead">Las diferencias observadas son descriptivas de la muestra y no establecen causalidad. Los montos conservan el periodo del concentrado original, que debemos confirmar con INEGI antes de etiquetarlo.</p>
-<p><span class="pending">Periodo de los montos: pendiente de confirmar</span></p>
-<div class="warning"><strong>Interpretación obligatoria:</strong> las dificultades para recordar/concentrarse, hablar o realizar actividades cotidianas NO identifican discapacidad intelectual o síndrome de Down. El rubro «cuidados de la casa» es gasto en cuidado de la vivienda (diccionario ENIGH 2024), NO cuidado de personas ni trabajo no remunerado.</div>
-<div class="controls">
-<label>Variable económica<select id="variable">
-<option value="ingreso_corriente">Ingreso corriente</option>
-<option value="gasto_monetario">Gasto monetario</option>
-<option value="gasto_salud">Gasto en salud</option>
-<option value="gasto_alimentacion">Gasto en alimentación</option>
-<option value="gasto_cuidados_casa">Gasto en cuidados de la casa</option>
-</select></label>
-<label>Medida descriptiva<select id="metric"><option value="mediana_sin_ponderar">Mediana muestral</option>
-<option value="media_sin_ponderar">Media muestral</option></select></label>
+<section class="panel"><h2>Hogares con y sin dificultad funcional grave</h2>
+<p class="lead">Elige el tipo de dificultad, la variable y la medida. Se muestran la estimación y su intervalo de confianza del 95 %. La diferencia entre grupos se evalúa con un contraste bajo el diseño muestral y ajuste de Holm.</p>
+<div class="warning"><strong>Interpretación obligatoria:</strong> las dificultades para recordar/concentrarse, hablar o realizar actividades cotidianas NO identifican discapacidad intelectual o síndrome de Down. Las diferencias son descriptivas, no causales. El rubro «cuidados de la casa» es gasto en cuidado de la vivienda, NO cuidado de personas.</div>
+<div class="controls" style="grid-template-columns:1.3fr 1fr .7fr">
+<label>Tipo de dificultad<select id="group"></select></label>
+<label>Variable económica<select id="variable"></select></label>
+<label>Medida<select id="metric"><option value="media_trimestral">Media</option><option value="mediana_trimestral">Mediana</option></select></label>
 </div>
-<div class="bars" id="bars"></div><p class="note" id="explain"></p>
+<div class="bars" id="bars"></div>
+<div class="panel" style="margin-top:14px;background:#f9fafc" id="contrast"></div>
+<p class="note" id="explain"></p>
 </section>
 <section class="row">
-<div class="panel"><h2>Grupos comparados</h2><p class="lead">Los grupos generales dividen la muestra de hogares. Las tres categorías por tipo de dificultad se superponen: no se deben sumar entre sí.</p>
-<p><b>8,125 hogares</b> con alguna persona que respondió mucha dificultad o imposibilidad en al menos una de las tres actividades.</p>
-<p><b>83,289 hogares restantes</b>, que pueden incluir dificultad leve o respuesta no especificada.</p>
-</div>
-<div class="panel"><h2>¿Qué falta antes de publicar?</h2>
-<p class="lead">Confirmar documentalmente el periodo de referencia y definiciones de montos, aplicar factor y diseño muestral, estimar errores y controlar diferencias de composición de hogares.</p>
+<div class="panel"><h2>Controles contra cifras publicadas</h2><p class="lead">El cálculo se detiene si alguna cifra difiere más de 0.5 % de lo publicado por INEGI.</p>
+<table><thead><tr><th>Indicador</th><th>Estimado</th><th>INEGI</th></tr></thead><tbody id="controlsRows"></tbody></table>
+<p class="note">INEGI, ENIGH 2024 Nueva Serie, presentación de resultados (2025).</p></div>
+<div class="panel"><h2>Cómo leer estas cifras</h2>
+<ul><li>Montos <b>trimestrales</b> por hogar (INEGI, <i>Descripción de la base de datos ENIGH 2024 NS</i>, p. 12). El equivalente mensual es el monto entre 3.</li>
+<li>Un hogar entra al grupo si al menos una persona reporta mucha dificultad o no puede hacer la actividad (códigos 3 o 4).</li>
+<li>Los tipos de dificultad se superponen: no se suman.</li>
+<li>El ingreso por integrante controla el tamaño del hogar; otros factores (edad, composición) no están controlados.</li>
+<li>Son estimaciones propias, no cifras publicadas por INEGI, salvo los controles.</li></ul>
 <p>Fuente primaria: <a href="https://www.inegi.org.mx/programas/enigh/nc/2024/" target="_blank" rel="noopener noreferrer">INEGI, ENIGH 2024 Nueva Serie ↗</a>.</p>
 </div></section>
-<section class="panel"><h2>Tablero metodológico</h2>
-<p>Este módulo utiliza únicamente los agregados de <code>comparacion_economica_exploratoria.json</code>. Es una exploración inicial de la dimensión económica; no usa información de la asociación ni fusiona individuos con ENUT o ENASIC.</p>
-<div class="warning">Los resultados nacionales de ENUT que aparecen en otro módulo tienen un nivel de validación diferente. No trasladar las conclusiones de una encuesta a la otra.</div>
-</section>
-</main><footer class="wrap">PP 2026-2 · Módulo exploratorio ENIGH · No equivale a estimaciones oficiales publicadas por INEGI.</footer>
+</main><footer class="wrap">PP 2026-2 · Módulo ENIGH · Estimaciones propias con diseño muestral; no son cifras oficiales del INEGI salvo las identificadas como control.</footer>
 <script>
 (function(){
 "use strict";
-const data=JSON.parse(document.getElementById("evidence").textContent);
-const v=document.getElementById("variable"),m=document.getElementById("metric");
-const IDs=["total_hogares","alguna_dificultad_grave_en_tres_actividades","sin_dificultad_grave_en_tres_actividades",
-"alguna_dificultad_recordar_concentrarse","alguna_dificultad_hablar_comunicarse","alguna_dificultad_actividades_cotidianas"];
-const fmt=new Intl.NumberFormat("es-MX",{maximumFractionDigits:2,minimumFractionDigits:2});
-function escapeHTML(s){return String(s).replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));}
+const d=JSON.parse(document.getElementById("evidence").textContent);
+const g=document.getElementById("group"),v=document.getElementById("variable"),m=document.getElementById("metric");
+const money=new Intl.NumberFormat("es-MX",{maximumFractionDigits:0});
+const two=new Intl.NumberFormat("es-MX",{maximumFractionDigits:2,minimumFractionDigits:2});
+const fm=n=>(n<0?"−$":"$")+money.format(Math.abs(n));
+function esc(s){return String(s).replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));}
+Object.keys(d.labels).forEach(k=>{g.insertAdjacentHTML("beforeend",'<option value="'+k+'">'+esc(d.labels[k])+'</option>');});
+Object.keys(d.variables).forEach(k=>{v.insertAdjacentHTML("beforeend",'<option value="'+k+'">'+esc(d.variables[k])+'</option>');});
+document.getElementById("controlsRows").innerHTML=Object.keys(d.control_labels).map(k=>{const x=d.controls[k];
+ const f=k==="hogares"?(n=>money.format(n)):(n=>"$"+money.format(n));
+ return "<tr><td>"+esc(d.control_labels[k])+"</td><td class='num'>"+f(x.est)+"</td><td class='num'>"+f(x.ref)+"</td></tr>";}).join("");
 function render(){
- const values=IDs.map(id=>({id:id,n:data.groups[id].n,value:data.groups[id].variables[v.value][m.value]}));
- const max=Math.max(...values.map(x=>x.value))*1.12||1;
- document.getElementById("bars").innerHTML=values.map((x,i)=>'<div class="barrow"><div class="barname"><span>'+
- escapeHTML(data.labels[x.id])+'</span><span>$'+fmt.format(x.value)+'</span></div><div class="track"><div class="fill '+(i===1?"gold":"")+
- '" style="width:'+Math.max(0,Math.min(100,x.value/max*100))+'%"></div></div><div class="note">'+x.n.toLocaleString("es-MX")+
- ' hogares en la muestra</div></div>').join("");
- document.getElementById("explain").textContent="Medida seleccionada: "+data.metrics[m.value]+
- ". No se utilizó el factor de expansión. Las categorías por tipo de dificultad se superponen. Periodo de los montos PENDIENTE de confirmar con el descriptor oficial de concentradohogar (INEGI): no se etiquetan como mensuales ni trimestrales.";
+ const perCap=v.value==="ingreso_corriente_por_integrante";
+ m.disabled=perCap; const measure=perCap?"razon_trimestral":m.value;
+ const rows=[1,0].map(k=>d.groups[g.value+"|"+v.value+"|"+measure+"|"+k]);
+ const max=Math.max(...rows.map(r=>r.hi))*1.1;
+ const names=["Con dificultad grave","Sin dificultad grave"];
+ document.getElementById("bars").innerHTML=rows.map((r,i)=>'<div class="barrow"><div class="barname"><span>'+names[i]+
+  '</span><span>$'+money.format(r.est)+' <small style="color:#5b6d83;font-weight:400">($'+money.format(r.est/3)+' al mes)</small></span></div><div class="track"><div class="fill '+(i===0?"gold":"")+
+  '" style="width:'+Math.max(0,Math.min(100,r.est/max*100))+'%"></div></div><div class="note">IC 95 %: $'+money.format(r.lo)+' a $'+money.format(r.hi)+' · CV '+two.format(r.cv*100)+' %</div></div>').join("");
+ const box=document.getElementById("contrast");
+ if(measure==="mediana_trimestral"){
+  const overlap=!(rows[0].hi<rows[1].lo||rows[1].hi<rows[0].lo);
+  box.innerHTML="<b>Medianas:</b> sin contraste formal. Los intervalos "+(overlap?"se traslapan; no se afirma diferencia.":"no se traslapan.")+" Para la prueba de diferencia usa la media.";
+ }else{
+  const dk=g.value+"|"+v.value+"|"+(perCap?"diferencia_razon_con_menos_sin":"diferencia_media_con_menos_sin");
+  const c=d.contrasts[dk], rk=d.contrasts[g.value+"|"+v.value+"|razon_media_con_sobre_sin"];
+  const sig=c.p_holm<0.05;
+  box.innerHTML="<b>Diferencia (con − sin):</b> "+(c.est>=0?"+":"−")+"$"+money.format(Math.abs(c.est))+" trimestrales (IC 95 %: "+fm(c.lo)+" a "+fm(c.hi)+")"+
+   (rk?" · razón "+two.format(rk.est)+" (IC "+two.format(rk.lo)+"–"+two.format(rk.hi)+")":"")+
+   "<br><b>"+(sig?"Diferencia estadísticamente significativa":"Sin diferencia estadísticamente significativa")+"</b> · p ajustado (Holm) "+(c.p_holm<0.001?"< 0.001":two.format(c.p_holm));
+ }
+ document.getElementById("explain").textContent="Estimaciones propias con diseño muestral (gl = "+d.gl+"). Montos en pesos trimestrales por hogar"+(perCap?"; ingreso por integrante como razón de totales.":".");
 }
-v.addEventListener("change",render);m.addEventListener("change",render);render();
+[g,v,m].forEach(e=>e.addEventListener("change",render));render();
 })();
 </script>
-"""
-    # Place data script ahead of JS so that it can be parsed synchronously.
+""".replace("__HOG__", f'{c["hogares"]["est"]/1e6:.2f}')
     script_start = body.find("<script>\n(function(){")
     embedded = f'<script type="application/json" id="evidence">{safe_json(payload)}</script>\n'
     return page(body[:script_start]+embedded+body[script_start:], "ENIGH 2024 | Economía y condiciones funcionales")
@@ -196,13 +221,13 @@ v.addEventListener("change",render);m.addEventListener("change",render);render()
 def portal_page() -> str:
     modules = [
         ("ENASIC 2022","Personas cuidadoras y carga de cuidados",
-         "Ocho indicadores muestrales sin ponderar; diseño auditado y siete estimadores experimentales comprobados entre R/Python, no publicables aún.",
+         "Indicadores muestrales sin ponderar. El factor FAC_CUI se confirmó contra INEGI, pero el grupo analizado no coincide con el universo publicado de cuidadoras principales; por eso no se presentan cifras poblacionales.",
          "enasic_2022_cuidados.html","Exploratorio · validación numérica parcial"),
         ("ENIGH 2024","Sostenibilidad económica de los hogares",
-         "Comparaciones económicas de la muestra, sin ponderar; sin inferencia poblacional.",
-         "enigh_2024_economia.html","Exploratorio"),
+         "Estimaciones ponderadas en pesos trimestrales; reproduce las cifras nacionales de INEGI y compara hogares con y sin dificultad funcional grave.",
+         "enigh_2024_economia.html","Ponderado, con validación numérica"),
         ("ENUT 2024","Tiempo, cuidados y trabajo no remunerado",
-         "24 indicadores propios ponderados y cotejados numéricamente en R y Python; contraste puntual con INEGI.",
+         "24 indicadores ponderados y 8 contrastes mujeres−hombres con diseño muestral, cotejados en R y Python; contraste puntual con INEGI.",
          "enut_2024_cuidados.html","Ponderado, con validación numérica")
     ]
     cards = ""
@@ -225,7 +250,7 @@ def portal_page() -> str:
 <p class="lead">Cada módulo indica en su etiqueta qué tan lejos llega su respaldo estadístico. Los niveles no son intercambiables y no se comparan cifras entre módulos.</p>
 <div class="levels"><div><h3>Ponderado, con validación numérica</h3><p class="lead">Usa factores de expansión y diseño muestral; estimaciones y errores reproducidos entre R y Python. Admite lectura poblacional dentro de su universo.</p></div>
 <div><h3>Exploratorio · validación numérica parcial</h3><p class="lead">Indicadores muestrales sin ponderar; los estimadores ponderados se comprobaron numéricamente pero aún no se publican.</p></div>
-<div><h3>Exploratorio</h3><p class="lead">Comparaciones descriptivas de la muestra, sin factor ni diseño. No describen a la población.</p></div></div>
+<div><h3>Exploratorio</h3><p class="lead">Comparaciones descriptivas de la muestra, sin factor ni diseño. No describen a la población. (Ningún módulo está hoy en este nivel.)</p></div></div>
 </section>
 <section class="panel"><h2>Cómo se conectan las dimensiones</h2>
 <div class="row"><div><h3>Preguntas que estamos investigando</h3><p>¿Qué necesidades y consecuencias enfrentan las personas cuidadoras? ¿Cómo se reflejan algunas dificultades funcionales en condiciones económicas? ¿Cómo se distribuye el tiempo dedicado al cuidado?</p></div>
@@ -267,7 +292,7 @@ def main():
     write_generated(PORTAL, portal_page(), args.overwrite)
     print("OBSERVATORIO: portada y modulo ENIGH creados.")
     print("ENASIC y ENUT permanecen INTACTOS.")
-    print("ENIGH sigue SIN PONDERAR, no equivale a cifras nacionales.")
+    print("ENIGH PONDERADO (estimaciones propias, montos trimestrales).")
 
 if __name__ == "__main__":
     main()
