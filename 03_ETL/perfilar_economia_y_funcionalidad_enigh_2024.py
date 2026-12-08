@@ -37,7 +37,7 @@ def main():
         "Conteos muestrales, no estimaciones nacionales.",
         "3 y 4 señalan mucha dificultad o imposibilidad funcional, no diagnóstico intelectual.",
         "Se conserva & como no especificado; no inferir ausencia de dificultad.",
-        "Cuidados en concentradohogar es gasto en cuidados personales, no cuidados no remunerados.",
+        "cuidados en concentradohogar es «Cuidados de la casa» (vivienda), no cuidado de personas.",
         "Pendiente verificar periodo de cada monto y metodología de estimadores por subdominio.",
         "No publicar como indicador oficial ni combinar individuos con otras encuestas."
       ]}

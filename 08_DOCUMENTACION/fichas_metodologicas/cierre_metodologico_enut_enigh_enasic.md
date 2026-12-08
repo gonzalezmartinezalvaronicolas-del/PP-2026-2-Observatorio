@@ -1,6 +1,8 @@
 # Cierre metodológico — ENUT 2024, ENIGH 2024 y ENASIC 2022 (Bloque 4)
 
-**Estado (5 dic 2026):** scripts listos y probados con datos sintéticos (R y Python coinciden a 1e-14). **Faltan las corridas con microdatos**, que solo pueden hacerse en la computadora del equipo porque los microdatos no se versionan. Hasta tener esas salidas, las vistas conservan sus leyendas actuales.
+**Estado (8 dic 2026):** ENASIC auditada con microdatos (ver §3). ENUT y ENIGH pendientes de R.
+
+**Estado previo (5 dic 2026):** scripts listos y probados con datos sintéticos (R y Python coinciden a 1e-14). **Faltan las corridas con microdatos**, que solo pueden hacerse en la computadora del equipo porque los microdatos no se versionan. Hasta tener esas salidas, las vistas conservan sus leyendas actuales.
 
 ## 1. ENUT 2024: contraste formal mujeres − hombres
 
@@ -26,7 +28,7 @@ El script también informa el EE bajo independencia y la razón entre ambos EE, 
 **Periodo: CONFIRMADO.** INEGI, *ENIGH 2024 Nueva serie. Descripción de la base de datos* (2025), p. 12: «todos los ingresos y gastos registrados en esta tabla son trimestrales» (tabla CONCENTRADOHOGAR). La vista debe decir **«pesos trimestrales por hogar»**; el equivalente mensual (÷3) puede mostrarse como referencia. El documento no indica deflactación a un mes base; no afirmarlo.
 Fuente: https://www.inegi.org.mx/contenidos/programas/enigh/nc/2024/microdatos/889463924494.pdf
 
-**Pendiente menor.** Confirmar en el diccionario local la etiqueta exacta de la columna `cuidados` (la Descripción lista `cuida_pers` = «Cuidados personales»). Hasta entonces la vista la llama «rubro cuidados» y no «cuidados personales».
+**Columna `cuidados`: RESUELTO (8 dic 2026).** Según el diccionario de datos dentro del ZIP ENIGH 2024, `cuidados` = **«Cuidados de la casa»** (gasto en cuidado de la vivienda). No es gasto en cuidado de personas. Antes se rotulaba por error como «cuidados personales» (que es `cuida_pers`); se corrigieron scripts, vista y fichas. «Cuidados de la salud» es `salud`.
 
 **Ponderación: SÍ, con controles.** `estimar_economia_enigh_2024_R.R` usa el diseño de la guía de precisiones de INEGI (`ids=~upm, strata=~est_dis, weights=~factor`) y **se detiene** si no reproduce dentro de ±0.5 % tres cifras publicadas:
 
@@ -57,6 +59,24 @@ Además compara las UPM de `TVIVIENDA` con las de `TPOB_CUI` y recalcula los EE 
 **Regla de decisión:**
 - **Si las sumas coinciden (±1 %) y el cansancio por sexo se reproduce:** queda confirmado que `FAC_CUI` expande a personas cuidadoras y que `P6_1=1` es el dominio de cuidadoras(es) principales de población con discapacidad o dependencia. Se pueden difundir las 7 proporciones como estimaciones propias, con EE de la base de UPM correcta y semáforo por CV (bajo 15 % alta, 15–30 % moderada, más de 30 % baja: no publicar sin advertencia).
 - **Si no coinciden:** ENASIC queda **descriptiva con leyenda** («porcentajes de la muestra sin ponderar; no representan a la población nacional»), que es como está hoy la vista.
+
+**Resultado con microdatos reales (8 dic 2026, corrida en la Mac):**
+
+| Comprobación | Obtenido | Publicado | Veredicto |
+|---|---:|---:|---|
+| Σ FAC_CUI en TPOB_CUI | 31,652,127 | 31.7 M | Coincide (99.8 %) |
+| % mujeres (todas las cuidadoras) | 75.09 % | 75.1 % | Coincide |
+| Σ FAC_CUI en `P6_1=1` | 3,513,257 | 2.8 M | **No coincide (+25.5 %)** |
+| Cansancio en el dominio M / H | 54.75 % / 26.66 % | 39.1 % / 15.2 % | **No coincide** |
+| Horas en el dominio M / H (cota inferior) | 33.89 / 29.26 | 38.9 / 30.6 | **No coincide** |
+
+UPM: TVIVIENDA 896 en 148 estratos; TPOB_CUI 861 en 148. Las 35 UPM sin cuidadores casi no cambian el EE (razón 0.999–1.001), así que la base de UPM no es problema.
+
+**Decisión aplicada:** `FAC_CUI` queda confirmado como factor de personas cuidadoras de 15+. Pero `P6_1=1` **no** reproduce el universo publicado de «cuidadoras(es) principales de población con discapacidad o dependencia», y las cifras del cansancio tampoco coinciden. Por tanto, las 7 proporciones **no se difunden** como estimaciones de ese universo. La vista ENASIC sigue **descriptiva con leyenda**. Para reabrirlo hay que identificar en el cuestionario qué población define `P6_1` (y qué variable usa INEGI para «cuidadora principal») y repetir la auditoría.
+
+Estimaciones de referencia del dominio `P6_1=1` (uso interno, NO difundir con ese rótulo): cansancio 46.8 % (CV 6.8 %), dejar de trabajar 23.1 % (11.5 %), reducir jornada 14.4 % (11.8 %), alguna de las dos 29.8 % (8.8 %), 40+ horas 33.0 % (9.1 %), sin apoyo familiar 97.2 % (0.9 %), insatisfacción con tiempo libre 15.6 % (14.8 %).
+
+**Pendiente de ENUT y ENIGH:** los tres scripts de R no corrieron porque la Mac no tiene R. Falta instalar R y el paquete survey para terminarlos.
 
 ## Cómo correr (desde la raíz del repositorio, con microdatos locales)
 

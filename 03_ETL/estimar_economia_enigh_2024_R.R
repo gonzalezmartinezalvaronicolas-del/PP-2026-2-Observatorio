@@ -26,7 +26,7 @@ d <- read.csv(src, stringsAsFactors=FALSE,
               colClasses=c(est_dis="character", upm="character"))
 money <- c(ingreso_corriente="ing_cor", gasto_monetario="gasto_mon",
            gasto_salud="salud", gasto_alimentacion="alimentos",
-           gasto_rubro_cuidados="cuidados")
+           gasto_cuidados_casa="cuidados")
 groups <- c(alguna_dificultad_grave="grave_alguna",
             dificultad_grave_recordar_concentrarse="grave_apren",
             dificultad_grave_hablar_comunicarse="grave_habla",
