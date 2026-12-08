@@ -1,6 +1,6 @@
 # Cierre metodológico — ENUT 2024, ENIGH 2024 y ENASIC 2022 (Bloque 4)
 
-**Estado (8 dic 2026):** ENASIC auditada con microdatos (ver §3). ENUT y ENIGH pendientes de R.
+**Estado (8 dic 2026): CERRADO.** Los tres bloques se corrieron con microdatos reales en la Mac del equipo (R 4.6.2, survey 4.5; Python 3.9). Todas las validaciones R/Python pasaron. Los resultados están en §4.
 
 **Estado previo (5 dic 2026):** scripts listos y probados con datos sintéticos (R y Python coinciden a 1e-14). **Faltan las corridas con microdatos**, que solo pueden hacerse en la computadora del equipo porque los microdatos no se versionan. Hasta tener esas salidas, las vistas conservan sus leyendas actuales.
 
@@ -76,7 +76,61 @@ UPM: TVIVIENDA 896 en 148 estratos; TPOB_CUI 861 en 148. Las 35 UPM sin cuidador
 
 Estimaciones de referencia del dominio `P6_1=1` (uso interno, NO difundir con ese rótulo): cansancio 46.8 % (CV 6.8 %), dejar de trabajar 23.1 % (11.5 %), reducir jornada 14.4 % (11.8 %), alguna de las dos 29.8 % (8.8 %), 40+ horas 33.0 % (9.1 %), sin apoyo familiar 97.2 % (0.9 %), insatisfacción con tiempo libre 15.6 % (14.8 %).
 
-**Pendiente de ENUT y ENIGH:** los tres scripts de R no corrieron porque la Mac no tiene R. Falta instalar R y el paquete survey para terminarlos.
+## 4. Resultados con microdatos reales (8 dic 2026)
+
+Estimaciones propias con diseño muestral; **no son cifras publicadas por INEGI**.
+
+### ENUT 2024: validación
+
+- 24 de 24 estimadores reproducidos entre R y Python (diferencia máxima 1.6e-12; EE 1.6e-15).
+- 8 de 8 contrastes mujeres−hombres reproducidos entre R y Python (diferencia máxima 2.6e-12).
+- El EE con diseño es **menor** que el EE bajo independencia (razón 0.66 a 0.95), porque la covarianza M–H es positiva. Las diferencias aproximadas que se usaban antes eran conservadoras.
+
+### ENUT 2024: contrastes mujeres − hombres (gl = 3,858; Holm sobre 8 pruebas)
+
+| Variable | Medida | Mujeres | Hombres | M−H (IC 95 %) | p Holm |
+|---|---|---:|---:|---:|---:|
+| Trabajo no remunerado de cuidados al hogar | participación % | 70.85 | 64.21 | 6.64 (5.77 a 7.51) | <0.001 |
+| Trabajo no remunerado de cuidados al hogar | horas entre quienes participan | 13.60 | 8.66 | 4.94 (4.67 a 5.22) | <0.001 |
+| Cuidado especial a integrantes del hogar, sin pasivos | participación % | 8.82 | 6.80 | 2.02 (1.59 a 2.45) | <0.001 |
+| Cuidado especial a integrantes del hogar, sin pasivos | horas | 12.79 | 7.55 | 5.24 (4.53 a 5.96) | <0.001 |
+| Cuidado especial a integrantes del hogar, con pasivos | participación % | 9.18 | 7.39 | 1.79 (1.35 a 2.22) | <0.001 |
+| Cuidado especial a integrantes del hogar, con pasivos | horas | 23.77 | 13.13 | 10.64 (9.26 a 12.03) | <0.001 |
+| Ayuda a otros hogares por enfermedad o discapacidad (`cuid_esp_disc_enf`) | participación % | 3.29 | 2.21 | 1.09 (0.82 a 1.36) | <0.001 |
+| Ayuda a otros hogares por enfermedad o discapacidad (`cuid_esp_disc_enf`) | horas | 8.05 | 6.70 | 1.35 (0.06 a 2.64) | 0.040 |
+
+**Redacción:** se puede decir «brecha» en los primeros 7 renglones, con la cifra y el IC. En las **horas de `cuid_esp_disc_enf`** la diferencia es marginal: p Holm = 0.040, el IC casi toca 0 y el IC de la razón M/H (0.99 a 1.42) incluye 1. **No se llama «brecha»**; se describe como «diferencia marginal, poco robusta».
+
+### ENIGH 2024: controles nacionales (diseño INEGI)
+
+| Control | Estimado | Publicado | Diferencia |
+|---|---:|---:|---:|
+| Hogares | 38,830,230 | 38.83 M | <0.001 % |
+| Ingreso corriente promedio trimestral | $77,863.8 | $77,864 | <0.001 % |
+| Gasto corriente monetario promedio trimestral | $47,674.4 | $47,674 | <0.001 % |
+
+Hay 62 estimadores (medias, diferencias y controles) reproducidos entre R y Python, con una diferencia relativa máxima de 1.5e-12. Las medianas solo se calcularon en R. La estimación usa 681 estratos, ninguno con una sola UPM, y gl = 9,888. Las cifras ponderadas de ENIGH **pueden presentarse como estimaciones poblacionales propias**, en pesos trimestrales por hogar.
+
+### ENIGH 2024: hogares con alguna dificultad funcional grave frente al resto (pesos trimestrales)
+
+| Variable | Con dificultad | Sin dificultad | Diferencia (IC 95 %) | Razón | p Holm |
+|---|---:|---:|---:|---:|---:|
+| Ingreso corriente (media) | 71,766 | 78,440 | −6,674 (−9,076 a −4,272) | 0.91 | <0.001 |
+| Ingreso corriente (mediana) | 55,958 | 59,563 | IC sin traslape | — | — |
+| Ingreso corriente por integrante | 19,208 | 23,643 | −4,435 (−5,125 a −3,745) | 0.81 | <0.001 |
+| Gasto monetario | 42,944 | 48,121 | −5,177 (−6,541 a −3,813) | 0.89 | <0.001 |
+| Gasto en salud (media) | 2,877 | 1,485 | +1,392 (999 a 1,785) | 1.94 | <0.001 |
+| Gasto en salud (mediana) | 489 | 205 | IC sin traslape | — | — |
+| Gasto en alimentación | 16,533 | 18,119 | −1,586 (−2,025 a −1,147) | 0.91 | <0.001 |
+| Gasto en cuidados de la casa | 2,256 | 2,224 | +32 (−123 a 187) | 1.01 | 1.00 |
+
+Por tipo de dificultad, los patrones son iguales en «recordar o concentrarse» y en «actividades cotidianas». En **«hablar o comunicarse»**, la diferencia de ingreso corriente (p Holm = 0.14) y la de alimentación (p Holm = 0.13) **no son significativas**. Sí lo son el ingreso por integrante (−5,418), el gasto monetario y el gasto en salud (razón 2.07). El gasto en cuidados de la casa no difiere en ningún grupo.
+
+**Redacción:** «Los hogares con al menos una persona con dificultad funcional grave tienen un ingreso corriente trimestral 9 % menor y un gasto en salud casi del doble (estimaciones propias con diseño, ENIGH 2024)». La dificultad funcional no es discapacidad intelectual y la comparación no es causal.
+
+### Archivos
+
+Las salidas completas quedan en `08_DOCUMENTACION/auditorias/` de la copia local, excluida por `.gitignore`.
 
 ## Cómo correr (desde la raíz del repositorio, con microdatos locales)
 
