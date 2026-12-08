@@ -18,6 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 AUDIT = ROOT / "08_DOCUMENTACION/auditorias/ENUT_2024"
 RESULTS = AUDIT / "indicadores_cuidados_ponderados_preliminares.csv"
 VALIDATION = AUDIT / "validacion_independiente_python_R_enut_2024.json"
+CONTRASTS = AUDIT / "contrastes_sexo_enut_2024.csv"
+CONTRAST_VALIDATION = AUDIT / "validacion_contrastes_sexo_python_R.json"
 OUTPUT = ROOT / "06_OBSERVATORIO/enut_2024_cuidados.html"
 SIGNATURE = "<!-- PP2026_ENUT_MODULO_GENERADO -->"
 
@@ -80,6 +82,35 @@ def load_validation() -> dict:
     return {"validado": True,
             "detalle": "24 de 24 estimaciones y errores Taylor reproducidos R/Python",
             "max_diff_se": data.get("diferencia_maxima_error_estandar")}
+
+
+def load_contrasts() -> dict:
+    """Contrastes M-H con diseno (svycontrast + Holm), exigidos con su validacion."""
+    if not CONTRASTS.is_file() or not CONTRAST_VALIDATION.is_file():
+        raise SystemExit("Faltan contrastes M-H o su validacion: correr contrastar_sexo_enut_2024_R.R "
+                         "y validar_contraste_sexo_enut_2024_python.py")
+    val = json.loads(CONTRAST_VALIDATION.read_text(encoding="utf-8"))
+    if val.get("estado") != "COINCIDENCIA_NUMERICA_8_DE_8_CONTRASTES":
+        raise ValueError("La validacion no acredita 8/8 contrastes")
+    with CONTRASTS.open("r", encoding="utf-8-sig", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    if len(rows) != 8:
+        raise ValueError("Se esperaban 8 contrastes")
+    out = {}
+    for r in rows:
+        if r["variable"] not in VARIABLES or r["medida"] not in MEASURES:
+            raise ValueError("Contraste desconocido")
+        item = {k: float(r[k]) for k in ("diferencia_m_menos_h", "lim_inf_95", "lim_sup_95",
+                                          "p_valor_holm", "razon_m_sobre_h", "razon_lim_inf_95",
+                                          "razon_lim_sup_95", "ee_diferencia_diseno",
+                                          "ee_diferencia_bajo_independencia")}
+        if not all(math.isfinite(x) for x in item.values()):
+            raise ValueError("Valor no finito en contrastes")
+        significant = item["p_valor_holm"] < 0.05
+        robust = significant and not (item["razon_lim_inf_95"] <= 1 <= item["razon_lim_sup_95"])
+        item["veredicto"] = "brecha" if robust else ("marginal" if significant else "no_significativa")
+        out[r["variable"] + "|" + r["medida"]] = item
+    return out
 
 
 TEMPLATE = r'''<!DOCTYPE html>
@@ -175,7 +206,7 @@ footer{color:#627185;font-size:.79rem;padding:20px 0 40px}
  <div class="metrics">
   <div class="metric"><div class="big">74,053</div><small>Registros del módulo analizados</small></div>
   <div class="metric"><div class="big">24/24</div><small>Estimaciones y errores cotejados en R/Python</small></div>
-  <div class="metric"><div class="big">342</div><small>Estratos de diseño</small></div>
+  <div class="metric"><div class="big">8/8</div><small>Contrastes mujeres−hombres con diseño, cotejados en R/Python</small></div>
   <div class="metric"><div class="big">4,200</div><small>Unidades estrato-UPM observadas</small></div>
  </div>
  <section class="panel">
@@ -210,13 +241,17 @@ footer{color:#627185;font-size:.79rem;padding:20px 0 40px}
     <li>Las medias son <strong>condicionales</strong>: corresponden a quienes realizaron la actividad, no a todas las personas.</li>
     <li><strong>Con</strong> y <strong>sin</strong> cuidados pasivos no son categorías independientes; no se suman ni se restan sus medias.</li>
     <li>Enfermedad o discapacidad <strong>no equivale</strong> a un diagnóstico de discapacidad intelectual o síndrome de Down.</li>
-    <li>Una diferencia entre estimadores no implica por sí sola significancia estadística ni causalidad.</li>
+    <li>La diferencia mujeres−hombres se prueba con un <strong>contraste bajo el diseño muestral</strong> (covarianza entre grupos, ajuste de Holm por 8 pruebas). Solo se llama «brecha» cuando es significativa y robusta; ninguna diferencia implica causa.</li>
    </ul>
   </div>
  </section>
  <section class="panel">
   <h2>Trazabilidad completa: 24 estimaciones</h2>
   <p class="lead">Incluye participación, promedios condicionales, errores estándar, coeficientes de variación e intervalos del 95%. Todos los registros son agregados; no se muestran microdatos.</p>
+  <details>
+   <summary>Mostrar los 8 contrastes mujeres − hombres</summary>
+   <div class="table-wrap"><table><thead><tr><th>Actividad</th><th>Medida</th><th>M − H</th><th>IC95%</th><th>EE con diseño</th><th>EE bajo independencia</th><th>Razón M/H</th><th>p Holm</th><th>Lectura</th></tr></thead><tbody id="contrastRows"></tbody></table></div>
+  </details>
   <details>
    <summary>Mostrar las 24 filas de resultados</summary>
    <div class="table-wrap"><table><thead><tr><th>Grupo</th><th>Actividad</th><th>Medida</th><th>Estimación</th><th>SE</th><th>CV</th><th>IC95%</th><th>n muestra</th><th>n positivos</th></tr></thead><tbody id="resultRows"></tbody></table></div>
@@ -231,6 +266,7 @@ footer{color:#627185;font-size:.79rem;padding:20px 0 40px}
 const data=JSON.parse(document.getElementById("payload").textContent);
 const names=data.labels, official=data.benchmarks;
 const groups=["mujeres","hombres","total"];
+const verdict={"brecha":"Brecha estadísticamente significativa","marginal":"Diferencia marginal: no se llama brecha","no_significativa":"Sin diferencia significativa"};
 const colors={"mujeres":"#c1793b","hombres":"#3777b7","total":"#64748b"};
 const indicator=document.getElementById("indicator"), metric=document.getElementById("metricType");
 const fmt=function(n,d){return new Intl.NumberFormat("es-MX",{minimumFractionDigits:d,maximumFractionDigits:d}).format(n);};
@@ -244,11 +280,12 @@ function render(){
  const rows=groups.map(function(g){return keyrow(g,v,m);});
  if(rows.some(function(x){return !x;}))throw new Error("Faltan resultados");
  const a=rows[0],b=rows[1],c=rows[2];
- const diff=a.estimacion-b.estimacion;
+ const k=data.contrastes[v+"|"+m]; if(!k)throw new Error("Falta contraste");
+ const diff=k.diferencia_m_menos_h;
  document.getElementById("summary").innerHTML=
  '<div class="box"><div class="label">Mujeres</div><div class="value women">'+fmt(a.estimacion,2)+unit()+'</div><div class="label">IC95%: '+fmt(a.lim_inf_95,2)+' a '+fmt(a.lim_sup_95,2)+unit()+'</div></div>'+
  '<div class="box"><div class="label">Hombres</div><div class="value men">'+fmt(b.estimacion,2)+unit()+'</div><div class="label">IC95%: '+fmt(b.lim_inf_95,2)+' a '+fmt(b.lim_sup_95,2)+unit()+'</div></div>'+
- '<div class="box"><div class="label">Diferencia puntual (mujeres − hombres)</div><div class="value">'+(diff>=0?"+":"")+fmt(diff,2)+(isPct?" pp":" h/semana")+'</div><div class="label">No representa prueba de significancia</div></div>';
+ '<div class="box"><div class="label">Diferencia mujeres − hombres (contraste con diseño)</div><div class="value">'+(diff>=0?"+":"")+fmt(diff,2)+(isPct?" pp":" h/semana")+'</div><div class="label">IC95%: '+fmt(k.lim_inf_95,2)+' a '+fmt(k.lim_sup_95,2)+' · p Holm '+(k.p_valor_holm<0.001?"&lt; 0.001":fmt(k.p_valor_holm,3))+'</div><div class="label"><strong>'+verdict[k.veredicto]+'</strong></div></div>';
  const max=Math.max(isPct?5:15,Math.ceil(Math.max(...rows.map(function(r){return r.lim_sup_95;}))*1.3));
  document.getElementById("chart").innerHTML=rows.map(function(r){
   const color=colors[r.grupo];
@@ -286,6 +323,14 @@ document.getElementById("resultRows").innerHTML=data.rows.map(function(r){
  "<td class='num'>"+fmt(r.cv*100,2)+"%</td><td class='num'>"+fmt(r.lim_inf_95,3)+"–"+fmt(r.lim_sup_95,3)+"</td>"+
  "<td class='num'>"+r.n_muestra+"</td><td class='num'>"+r.n_positivos+"</td></tr>";
 }).join("");
+document.getElementById("contrastRows").innerHTML=Object.keys(data.contrastes).map(function(key){
+ const k=data.contrastes[key],p=key.split("|");
+ return "<tr><td>"+escapeHtml(names[p[0]])+"</td><td>"+(p[1]==="participacion_porcentaje"?"Participación (pp)":"Media entre positivos (h)")+"</td>"+
+ "<td class='num'>"+fmt(k.diferencia_m_menos_h,2)+"</td><td class='num'>"+fmt(k.lim_inf_95,2)+"–"+fmt(k.lim_sup_95,2)+"</td>"+
+ "<td class='num'>"+fmt(k.ee_diferencia_diseno,3)+"</td><td class='num'>"+fmt(k.ee_diferencia_bajo_independencia,3)+"</td>"+
+ "<td class='num'>"+fmt(k.razon_m_sobre_h,2)+" ("+fmt(k.razon_lim_inf_95,2)+"–"+fmt(k.razon_lim_sup_95,2)+")</td>"+
+ "<td class='num'>"+(k.p_valor_holm<0.001?"&lt; 0.001":fmt(k.p_valor_holm,3))+"</td><td>"+verdict[k.veredicto]+"</td></tr>";
+}).join("");
 indicator.addEventListener("change",render);
 metric.addEventListener("change",render);
 render();
@@ -301,6 +346,7 @@ def main() -> None:
     args = parser.parse_args()
     rows = load_results()
     validation = load_validation()
+    contrasts = load_contrasts()
     if OUTPUT.exists():
         beginning = OUTPUT.read_text(encoding="utf-8")[:200]
         if SIGNATURE not in beginning:
@@ -308,7 +354,7 @@ def main() -> None:
         if not args.overwrite:
             raise SystemExit("El modulo ya existe. Usa --overwrite para regenerar.")
     payload = {
-        "rows": rows, "labels": VARIABLES,
+        "rows": rows, "labels": VARIABLES, "contrastes": contrasts,
         "benchmarks": BENCHMARKS, "validacion": validation,
         "fecha_generacion_utc": datetime.now(timezone.utc).isoformat(),
         "fuente_datos": "ENUT 2024, indicadores ponderados propios, R survey + Python",
@@ -320,7 +366,7 @@ def main() -> None:
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(result, encoding="utf-8")
     print("MODULO ENUT GENERADO:", OUTPUT)
-    print("RESULTADOS PUBLICADOS EN HTML: 24 indicadores AGREGADOS")
+    print("RESULTADOS PUBLICADOS EN HTML: 24 indicadores y 8 contrastes AGREGADOS")
     print("VALIDACION NUMERICA:", validation["detalle"])
     print("SIN MICRODATOS, SIN LIBRERIAS WEB Y SIN MODIFICAR OTROS MODULOS.")
 
